@@ -10,6 +10,7 @@ import {
   ForgotPasswordPage,
   ResetPasswordPage,
   VerifyEmailPage,
+  ProfilePage,
 } from './pages'
 
 function App() {
@@ -31,6 +32,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <div>Home Page</div>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
                 </ProtectedRoute>
               }
             />

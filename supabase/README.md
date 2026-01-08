@@ -47,7 +47,33 @@ After running the schema, verify that all tables were created:
 2. Enable **Email** provider (enabled by default)
 3. Optionally configure other providers (Google, GitHub, etc.)
 
-### 5. Enable Realtime (for Live Rounds)
+### 5. Set Up Storage (for Avatar Uploads)
+
+1. Go to **Storage** in the Supabase dashboard
+2. Click **New bucket**
+3. Create a bucket named `avatars`
+4. Set the bucket to **Public** (or configure policies as needed)
+5. Set up Storage policies to allow authenticated users to upload/delete their own avatars:
+   - Go to **Storage** > **Policies** > **avatars**
+   - Add policy for uploads: "Users can upload their own avatars"
+     - Policy name: `Users can upload avatars`
+     - Allowed operation: `INSERT`
+     - Policy definition: `bucket_id = 'avatars' AND auth.uid()::text = (string_to_array(name, '-'))[1]`
+   - Add policy for deletions: "Users can delete their own avatars"
+     - Policy name: `Users can delete avatars`
+     - Allowed operation: `DELETE`
+     - Policy definition: `bucket_id = 'avatars' AND auth.uid()::text = (string_to_array(name, '-'))[1]`
+   - Add policy for reads: "Anyone can view avatars"
+     - Policy name: `Public avatar access`
+     - Allowed operation: `SELECT`
+     - Policy definition: `bucket_id = 'avatars'`
+
+   **Alternative simpler setup**: Make the bucket public and use these policies:
+   - Upload: `bucket_id = 'avatars' AND auth.role() = 'authenticated'`
+   - Delete: `bucket_id = 'avatars' AND auth.role() = 'authenticated'`
+   - Select: `bucket_id = 'avatars'` (public read)
+
+### 6. Enable Realtime (for Live Rounds)
 
 1. Go to **Database** > **Replication** in the Supabase dashboard
 2. Enable replication for the following tables:
@@ -55,7 +81,7 @@ After running the schema, verify that all tables were created:
    - `live_round_participants`
    - `chat_messages` (if using chat feature)
 
-### 6. Set Up Environment Variables
+### 7. Set Up Environment Variables
 
 Copy your Supabase credentials:
 
