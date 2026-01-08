@@ -25,6 +25,52 @@ export const profileService = {
     if (error) throw error
     return data
   },
+
+  async uploadAvatar(userId: string, file: File): Promise<string> {
+    // Delete old avatar if exists
+    const { data: profile } = await this.getProfile(userId)
+    if (profile?.avatar_url) {
+      const oldPath = profile.avatar_url.split('/').pop()
+      if (oldPath) {
+        await supabase.storage.from('avatars').remove([oldPath])
+      }
+    }
+
+    // Upload new avatar
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${userId}-${Date.now()}.${fileExt}`
+    const filePath = fileName
+
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false,
+      })
+
+    if (uploadError) throw uploadError
+
+    // Get public URL
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from('avatars').getPublicUrl(filePath)
+
+    // Update profile with new avatar URL
+    await this.updateProfile(userId, { avatar_url: publicUrl })
+
+    return publicUrl
+  },
+
+  async deleteAvatar(userId: string): Promise<void> {
+    const { data: profile } = await this.getProfile(userId)
+    if (profile?.avatar_url) {
+      const oldPath = profile.avatar_url.split('/').pop()
+      if (oldPath) {
+        await supabase.storage.from('avatars').remove([oldPath])
+      }
+      await this.updateProfile(userId, { avatar_url: null })
+    }
+  },
 }
 
 // Wallet services
